@@ -1,0 +1,5 @@
+onnxruntime
+numpy
+requests
+colorama
+aiohttp

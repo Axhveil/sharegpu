@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GpuShare - Decentralized AI Compute</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <script src="js/wallet.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 4rem 2rem;
+            max-width: 800px;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p {
+            font-size: 1.25rem;
+            color: #94a3b8;
+            margin-bottom: 3rem;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            width: 100%;
+        }
+
+        .card {
+            background-color: var(--card);
+            border-radius: 1rem;
+            padding: 2rem;
+            text-align: center;
+            transition: transform 0.2s;
+            cursor: pointer;
+            border: 1px solid #334155;
+            text-decoration: none;
+            color: var(--text);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            color: var(--primary);
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            border: none;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+
+        .account-section {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .address {
+            background: #334155;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-family: monospace;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="account-section">
+        <div id="walletAddress" class="address" style="display: none;"></div>
+        <button id="createAccountBtn" class="btn" onclick="createAccount()">Create Account</button>
+    </div>
+
+    <div class="hero">
+        <h1>GpuShare</h1>
+        <p>The Decentralized Marketplace for AI Compute.<br>Rent GPUs or Monetize your Hardware.</p>
+
+        <div class="actions">
+            <a href="/requester.html" class="card">
+                <h2>I Need Compute</h2>
+                <p>Run AI models, train networks, and process data using our decentralized GPU network.</p>
+                <div class="btn">Use Compute</div>
+            </a>
+
+            <a href="/index.html" class="card">
+                <h2>I Have a GPU</h2>
+                <p>Monetize your idle hardware. Earn GST tokens by processing AI jobs for others.</p>
+                <div class="btn">Host GPU</div>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        function updateUI() {
+            if (WalletManager.hasWallet()) {
+                const address = WalletManager.getAddress();
+                const shortAddr = address.substring(0, 6) + '...' + address.substring(38);
+
+                document.getElementById('walletAddress').textContent = shortAddr;
+                document.getElementById('walletAddress').style.display = 'block';
+                document.getElementById('createAccountBtn').textContent = 'Reset Wallet';
+                document.getElementById('createAccountBtn').style.backgroundColor = '#ef4444';
+            } else {
+                document.getElementById('walletAddress').style.display = 'none';
+                document.getElementById('createAccountBtn').textContent = 'Create Account';
+                document.getElementById('createAccountBtn').style.backgroundColor = '#6366f1';
+            }
+        }
+
+        function createAccount() {
+            if (WalletManager.hasWallet()) {
+                if (confirm('Are you sure you want to reset your wallet? You will lose access to your current funds if you haven\'t backed up your private key.')) {
+                    WalletManager.logout();
+                }
+            } else {
+                WalletManager.createWallet();
+            }
+            updateUI();
+        }
+
+        updateUI();
+    </script>
+</body>
+
+</html>

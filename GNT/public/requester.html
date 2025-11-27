@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Compute Requester</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <script src="js/wallet.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --success: #22c55e;
+            --warning: #eab308;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .back-link {
+            color: #94a3b8;
+            text-decoration: none;
+            margin-bottom: 1rem;
+            display: inline-block;
+        }
+
+        .card {
+            background-color: var(--card);
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        textarea {
+            width: 100%;
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            font-family: inherit;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            resize: vertical;
+            min-height: 150px;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            border: none;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status-box {
+            background-color: #0f172a;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            color: #94a3b8;
+        }
+
+        .step.active {
+            color: var(--warning);
+        }
+
+        .step.done {
+            color: var(--success);
+        }
+
+        .result-box {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #334155;
+            border-radius: 0.5rem;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <a href="/landing.html" class="back-link">← Back to Home</a>
+
+        <div class="header">
+            <h1>AI Compute Requester</h1>
+            <div id="walletAddress"
+                style="background: #334155; padding: 0.5rem 1rem; border-radius: 2rem; font-size: 0.875rem;"></div>
+        </div>
+
+        <div class="card">
+            <h2>Submit AI Job</h2>
+            <p style="color: #94a3b8; margin-bottom: 1rem;">Enter your prompt below. A decentralized GPU worker will
+                process it.</p>
+
+            <textarea id="promptInput"
+                placeholder="Enter your prompt here (e.g., 'Explain Quantum Computing in simple terms')..."></textarea>
+
+            <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                <div style="flex: 1;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-size: 0.875rem;">Duration (Hours)</label>
+                    <input type="number" id="duration" value="1"
+                        style="width: 100%; padding: 0.5rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 0.5rem;">
+                </div>
+                <div style="flex: 1;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-size: 0.875rem;">Payment (GST)</label>
+                    <input type="number" id="payment" value="10"
+                        style="width: 100%; padding: 0.5rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 0.5rem;">
+                </div>
+            </div>
+
+            <button id="submitBtn" class="btn" onclick="submitJob()">Submit Job</button>
+        </div>
+
+        <div id="statusBox" class="status-box">
+            <h3>Job Status</h3>
+            <div id="step1" class="step">1. Submitting Job to Blockchain...</div>
+            <div id="step2" class="step">2. Waiting for GPU Worker...</div>
+            <div id="step3" class="step">3. Processing (Simulated)...</div>
+            <div id="step4" class="step">4. Verifying Result...</div>
+
+            <div id="resultArea" style="display: none;">
+                <h4>Result:</h4>
+                <div class="result-box" id="resultContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if (!WalletManager.hasWallet()) {
+            window.location.href = '/landing.html';
+        }
+
+        const address = WalletManager.getAddress();
+        document.getElementById('walletAddress').textContent = address.substring(0, 6) + '...' + address.substring(38);
+
+        async function submitJob() {
+            const prompt = document.getElementById('promptInput').value;
+            const duration = document.getElementById('duration').value;
+            const payment = document.getElementById('payment').value;
+            const btn = document.getElementById('submitBtn');
+            const statusBox = document.getElementById('statusBox');
+
+            if (!prompt) return alert('Please enter a prompt');
+
+            btn.disabled = true;
+            statusBox.style.display = 'block';
+
+            // Reset steps
+            document.querySelectorAll('.step').forEach(el => el.className = 'step');
+            document.getElementById('resultArea').style.display = 'none';
+
+            try {
+                document.getElementById('step1').className = 'step active';
+
+                // Call backend API to submit job
+                // Note: In a real DApp, the client would sign the tx. 
+                // For this demo, we'll send the request to the server which uses the "Requester" wallet.
+                // Ideally we'd send the signed tx, but let's keep it simple and use the server's submitter.
+
+                const res = await fetch('/api/job', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt, duration, payment })
+                });
+
+                const data = await res.json();
+
+                if (data.error) throw new Error(data.error);
+
+                document.getElementById('step1').className = 'step done';
+                document.getElementById('step2').className = 'step active';
+
+                // Poll for status
+                pollStatus(data.jobId);
+
+            } catch (err) {
+                alert('Error: ' + err.message);
+                btn.disabled = false;
+            }
+        }
+
+        async function pollStatus(jobId) {
+            const interval = setInterval(async () => {
+                try {
+                    const res = await fetch(`/api/job/${jobId}`);
+                    const job = await res.json();
+
+                    if (job.status === 1) { // Accepted
+                        document.getElementById('step2').className = 'step done';
+                        document.getElementById('step3').className = 'step active';
+                    } else if (job.status === 2) { // Proof Submitted
+                        document.getElementById('step3').className = 'step done';
+                        document.getElementById('step4').className = 'step active';
+                    } else if (job.status === 3) { // Completed
+                        document.getElementById('step4').className = 'step done';
+                        clearInterval(interval);
+
+                        // Show result
+                        document.getElementById('resultArea').style.display = 'block';
+                        document.getElementById('resultContent').textContent = `[AI Generated Output for: "${job.prompt}"]\n\n(This is a simulation. In a real system, the GPU output would appear here.)\n\nResult Hash: ${job.resultHash}`;
+                        document.getElementById('submitBtn').disabled = false;
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+            }, 2000);
+        }
+    </script>
+</body>
+
+</html>
